@@ -1,6 +1,9 @@
 analyzer:
   exclude:
     - build/**
+  errors:
+    # Local path dependency until image_cropper_platform_interface 9.1.0 is published.
+    invalid_dependency: ignore
 include: package:flutter_lints/flutter.yaml
 
 # Additional information about this file can be found at

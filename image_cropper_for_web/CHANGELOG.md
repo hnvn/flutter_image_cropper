@@ -1,3 +1,16 @@
+## 8.1.0
+
+* Open Cropper.js only after the image has decoded and the crop surface has a stable size, and destroy it when the cropper closes.
+* Use a new platform view for every crop so the same image can be cropped again.
+* Honor `compressQuality`. Export at the source crop size, then clamp with `maxWidth` and `maxHeight`, and attach the encoded bytes to `CroppedFile`.
+* Keep the default dialog and page inside the viewport.
+* Default `viewMode` to 1. Set `WebViewMode.mode_0` for an unrestricted crop box.
+* Default `toggleDragModeOnDblclick` to false.
+* The zoom slider calls Cropper.js `zoomTo` relative to the fitted image. `1` is the initial fit.
+* Skip the cross-origin check for `blob:` and `data:` URLs unless `checkCrossOrigin` is set.
+* Add `WebUiSettings.barrierDismissible` (default false).
+* Throw `ArgumentError` or `StateError` for a missing `WebUiSettings`, a bad `compressQuality`, an unmounted context, or a missing Cropper.js script.
+
 ## 8.0.1
 
 * fix padding issue on the cropper dialog

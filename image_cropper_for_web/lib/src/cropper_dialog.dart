@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:image_cropper_for_web/src/cropper_actionbar.dart';
 import 'package:image_cropper_platform_interface/image_cropper_platform_interface.dart';
@@ -12,6 +14,7 @@ class CropperDialog extends StatefulWidget {
   final double cropperContainerHeight;
   final WebTranslations translations;
   final WebThemeData? themeData;
+  final VoidCallback onDispose;
 
   const CropperDialog({
     super.key,
@@ -23,6 +26,7 @@ class CropperDialog extends StatefulWidget {
     required this.cropperContainerWidth,
     required this.cropperContainerHeight,
     required this.translations,
+    required this.onDispose,
     this.themeData,
   });
 
@@ -40,33 +44,40 @@ class _CropperDialogState extends State<CropperDialog> {
   }
 
   @override
+  void dispose() {
+    widget.onDispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final maxWidth = math.max(
+      200.0,
+      media.size.width - media.padding.horizontal - 80,
+    );
+    final maxHeight = math.max(
+      240.0,
+      media.size.height - media.padding.vertical - 48,
+    );
     return Dialog(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12.0),
       ),
-      child: Container(
-        width: widget.cropperContainerWidth + 2 * 24.0,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12.0),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: maxWidth,
+          maxHeight: maxHeight,
         ),
-        padding: const EdgeInsets.all(16.0),
-        child: IntrinsicHeight(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               _header(context),
               const Divider(height: 1.0, thickness: 1.0),
-              Padding(
-                padding: const EdgeInsets.only(
-                  top: 24.0,
-                  left: 24.0,
-                  right: 24.0,
-                  bottom: 8.0,
-                ),
-                child: _body(context),
-              ),
+              Flexible(child: _body(context)),
               const Divider(height: 1.0, thickness: 1.0),
               _footer(context),
             ],
@@ -78,47 +89,56 @@ class _CropperDialogState extends State<CropperDialog> {
 
   Widget _header(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-      child: Row(
-        mainAxisSize: MainAxisSize.max,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            widget.translations.title,
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-        ],
+      padding: const EdgeInsets.symmetric(vertical: 12.0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          widget.translations.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
       ),
     );
   }
 
   Widget _body(BuildContext context) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        SizedBox(
-          width: widget.cropperContainerWidth,
-          height: widget.cropperContainerHeight,
-          child: ClipRect(
-            child: widget.cropper,
+        const SizedBox(height: 16.0),
+        Flexible(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = _fit(
+                widget.cropperContainerWidth,
+                constraints.maxWidth,
+              );
+              final height = _fit(
+                widget.cropperContainerHeight,
+                constraints.maxHeight,
+              );
+              return SizedBox(
+                width: width,
+                height: height,
+                child: ClipRect(
+                  child: widget.cropper,
+                ),
+              );
+            },
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(
-            left: 24.0,
-            right: 24.0,
-            top: 16.0,
-          ),
-          child: CropperActionBar(
-            onRotate: (angle) {
-              widget.rotate(angle);
-            },
-            onScale: (value) {
-              widget.scale(value);
-            },
-            translations: widget.translations,
-            themeData: widget.themeData,
-          ),
+        const SizedBox(height: 12.0),
+        CropperActionBar(
+          onRotate: (angle) {
+            widget.rotate(angle);
+          },
+          onScale: (value) {
+            widget.scale(value);
+          },
+          translations: widget.translations,
+          themeData: widget.themeData,
         ),
       ],
     );
@@ -151,6 +171,10 @@ class _CropperDialogState extends State<CropperDialog> {
             child: Text(widget.translations.cancelButton),
           ),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
+            ).merge(Theme.of(context).elevatedButtonTheme.style),
             onPressed: () => _doCrop(),
             child: Text(widget.translations.cropButton),
           ),
@@ -169,12 +193,19 @@ class _CropperDialogState extends State<CropperDialog> {
       if (!mounted) return;
       Navigator.of(context).pop(result);
       return;
-    } catch (e) {
-      debugPrint(e.toString());
+    } catch (e, stack) {
+      debugPrint('$e\n$stack');
     }
     if (!mounted) return;
     setState(() {
       _processing = false;
     });
   }
+}
+
+double _fit(double preferred, double maxConstraint) {
+  if (!maxConstraint.isFinite || maxConstraint <= 0) {
+    return preferred;
+  }
+  return math.min(preferred, maxConstraint);
 }

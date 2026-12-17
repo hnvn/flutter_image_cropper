@@ -1,3 +1,10 @@
+## 14.1.0
+
+* Web: crop the same image more than once, size the cropper after layout, and keep the dialog on screen.
+* Web: honor `compressQuality` and return the cropped bytes on `CroppedFile`.
+* Web: the slider zooms around the fitted image. `viewMode` defaults to 1, and double-click no longer toggles drag mode unless enabled.
+* Web: `WebUiSettings.barrierDismissible` closes the dialog from the barrier. Default remains false.
+
 ## 14.0.0
 
 **BREAKING CHANGES**:
