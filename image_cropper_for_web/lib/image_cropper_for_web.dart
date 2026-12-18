@@ -1,29 +1,20 @@
 library;
 
-import 'dart:async';
-import 'dart:js_interop';
-
-import 'package:web/web.dart' as web;
 import 'dart:ui_web' as ui;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_web_plugins/flutter_web_plugins.dart';
+import 'package:image_cropper_for_web/src/crop_session.dart';
 import 'package:image_cropper_for_web/src/cropper_dialog.dart';
 import 'package:image_cropper_for_web/src/cropper_page.dart';
 import 'package:image_cropper_platform_interface/image_cropper_platform_interface.dart';
-
-import 'src/interop/cropper_interop.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The web implementation of [ImageCropperPlatform].
-///
-/// This class implements the `package:image_picker` functionality for the web.
 class ImageCropperPlugin extends ImageCropperPlatform {
   /// Registers this class as the default instance of [ImageCropperPlatform].
   static void registerWith(Registrar registrar) {
     ImageCropperPlatform.instance = ImageCropperPlugin();
   }
-
-  static int _nextIFrameId = 0;
 
   ///
   /// Launch cropper UI for an image.
@@ -42,7 +33,7 @@ class ImageCropperPlugin extends ImageCropperPlatform {
   ///
   /// * compressFormat: the format of result image, png or jpg
   ///
-  /// * compressQuality: the value [0 - 100] to control the quality of image compression (IGNORED)
+  /// * compressQuality: the value [0 - 100] to control JPEG quality
   ///
   /// * uiSettings: controls UI customization on specific platform (android, ios, web,...).
   /// This field is required and must provide [WebUiSettings]
@@ -62,6 +53,14 @@ class ImageCropperPlugin extends ImageCropperPlatform {
     int compressQuality = 90,
     List<PlatformUiSettings>? uiSettings,
   }) async {
+    if (compressQuality < 0 || compressQuality > 100) {
+      throw ArgumentError.value(
+        compressQuality,
+        'compressQuality',
+        'Must be between 0 and 100.',
+      );
+    }
+
     WebUiSettings? webSettings;
     for (final settings in uiSettings ?? <PlatformUiSettings>[]) {
       if (settings is WebUiSettings) {
@@ -70,179 +69,131 @@ class ImageCropperPlugin extends ImageCropperPlatform {
       }
     }
     if (webSettings == null) {
-      assert(true, 'must provide WebUiSettings to run on Web');
-      throw 'must provide WebUiSettings to run on Web';
+      throw ArgumentError(
+        'WebUiSettings is required to crop an image on the web.',
+      );
     }
 
     final context = webSettings.context;
-    final cropperWidth = webSettings.size?.width ?? 500;
-    final cropperHeight = webSettings.size?.height ?? 500;
+    if (!context.mounted) {
+      throw StateError(
+        'WebUiSettings.context is unmounted. Pass a context that is still '
+        'in the widget tree.',
+      );
+    }
+    ensureCropperJsPresent();
 
-    final div = web.HTMLDivElement()
-      ..id = 'cropperView_${_nextIFrameId++}'
-      ..style.width = '100%'
-      ..style.height = '100%';
-    final image = web.HTMLImageElement()
-      ..src = sourcePath
-      ..style.maxWidth = '100%'
-      ..style.display = 'block';
-    div.appendChild(image);
-
-    final options = CropperOptions(
-      dragMode:
-          webSettings.dragMode != null ? webSettings.dragMode!.value : 'crop',
-      viewMode: webSettings.effectiveViewMode != null
-          ? webSettings.effectiveViewMode!.value
-          : 0,
-      initialAspectRatio: webSettings.initialAspectRatio,
-      aspectRatio:
-          aspectRatio != null ? aspectRatio.ratioX / aspectRatio.ratioY : null,
-      checkCrossOrigin: webSettings.checkCrossOrigin ?? true,
-      checkOrientation: webSettings.checkOrientation ?? true,
-      modal: webSettings.modal ?? true,
-      guides: webSettings.guides ?? true,
-      center: webSettings.center ?? true,
-      highlight: webSettings.highlight ?? true,
-      background: webSettings.background ?? true,
-      movable: webSettings.movable ?? true,
-      rotatable: webSettings.rotatable ?? true,
-      scalable: webSettings.scalable ?? true,
-      zoomable: webSettings.zoomable ?? true,
-      zoomOnTouch: webSettings.zoomOnTouch ?? true,
-      zoomOnWheel: webSettings.zoomOnWheel ?? true,
-      wheelZoomRatio: webSettings.wheelZoomRatio ?? 0.1,
-      cropBoxMovable: webSettings.cropBoxMovable ?? true,
-      cropBoxResizable: webSettings.cropBoxResizable ?? true,
-      toggleDragModeOnDblclick: webSettings.toggleDragModeOnDblclick ?? true,
-      minContainerWidth: webSettings.minContainerWidth ?? 200,
-      minContainerHeight: webSettings.minContainerHeight ?? 100,
-      minCropBoxWidth: webSettings.minCropBoxWidth ?? 0,
-      minCropBoxHeight: webSettings.minCropBoxHeight ?? 0,
+    final cropperWidth = (webSettings.size?.width ?? 500).toDouble();
+    final cropperHeight = (webSettings.size?.height ?? 500).toDouble();
+    final session = CropSession(
+      sourcePath: sourcePath,
+      maxWidth: maxWidth,
+      maxHeight: maxHeight,
+      mimeType: compressFormat == ImageCompressFormat.png
+          ? 'image/png'
+          : 'image/jpeg',
+      quality: compressQuality / 100,
+      fillColor: compressFormat == ImageCompressFormat.jpg
+          ? '#fff'
+          : 'transparent',
+      settings: webSettings,
+      aspectRatio: aspectRatio,
     );
-    Cropper? cropper;
-    initializer() => Future.delayed(
-          const Duration(milliseconds: 200),
-          () {
-            assert(cropper == null, 'cropper was already initialized');
-            cropper = Cropper(image, options);
-          },
-        );
+    session.mount();
 
-    final viewType =
-        'plugins.hunghd.vn/cropper-view-${Uri.encodeComponent(sourcePath)}';
-
-    ui.platformViewRegistry.registerViewFactory(viewType, (int viewId) => div);
+    ui.platformViewRegistry.registerViewFactory(session.viewType, (
+      int viewId,
+    ) {
+      return session.host;
+    });
 
     final cropperWidget = HtmlElementView(
-      key: ValueKey(sourcePath),
-      viewType: viewType,
+      key: ValueKey<String>(session.viewType),
+      viewType: session.viewType,
     );
 
-    Future<String?> doCrop() async {
-      if (cropper != null) {
-        final croppedOptions = (maxWidth != null ||
-                maxHeight != null ||
-                compressFormat == ImageCompressFormat.jpg)
-            ? GetCroppedCanvasOptions()
-            : null;
-        if (maxWidth != null) {
-          croppedOptions!.maxWidth = maxWidth;
+    void initCropper() {
+      session.ensureOpen().ignore();
+    }
+
+    void rotate(RotationAngle angle) {
+      session.rotate(rotationAngleToNumber(angle));
+    }
+
+    void scale(num value) {
+      session.zoomBySlider(value);
+    }
+
+    final navigator = Navigator.of(context);
+    try {
+      final String? result;
+      if (webSettings.presentStyle == WebPresentStyle.page) {
+        final PageRoute<String> pageRoute;
+        if (webSettings.customRouteBuilder != null) {
+          pageRoute = webSettings.customRouteBuilder!(
+            cropperWidget,
+            initCropper,
+            session.exportPath,
+            rotate,
+            scale,
+          );
+        } else {
+          pageRoute = MaterialPageRoute<String>(
+            builder: (c) => CropperPage(
+              cropper: cropperWidget,
+              initCropper: initCropper,
+              crop: session.exportPath,
+              rotate: rotate,
+              scale: scale,
+              cropperContainerWidth: cropperWidth,
+              cropperContainerHeight: cropperHeight,
+              translations:
+                  webSettings?.translations ?? const WebTranslations.en(),
+              themeData: webSettings?.themeData,
+              onDispose: session.dispose,
+            ),
+          );
         }
-        if (maxHeight != null) {
-          croppedOptions!.maxHeight = maxHeight;
-        }
-        if (compressFormat == ImageCompressFormat.jpg) {
-          croppedOptions!.fillColor = '#fff';
-        }
-        final result = croppedOptions != null
-            ? cropper!.getCroppedCanvas(croppedOptions)
-            : cropper!.getCroppedCanvas();
-        final completer = Completer<String>();
-        final mimeType = compressFormat == ImageCompressFormat.png
-            ? 'image/png'
-            : 'image/jpeg';
-        result.toBlob(
-          (web.Blob blob) {
-            completer.complete(web.URL.createObjectURL(blob));
-          }.toJS,
-          mimeType,
-        );
-        return completer.future;
+        result = await navigator.push<String>(pageRoute);
       } else {
-        return Future.error('cropper has not been initialized');
-      }
-    }
-
-    void doRotate(RotationAngle angle) {
-      if (cropper == null) throw 'cropper has not been initialized';
-      cropper?.rotate(rotationAngleToNumber(angle));
-    }
-
-    void doScale(num value) {
-      if (cropper == null) throw 'cropper has not been initialized';
-      cropper?.scale(value);
-    }
-
-    if (webSettings.presentStyle == WebPresentStyle.page) {
-      PageRoute<String> pageRoute;
-      if (webSettings.customRouteBuilder != null) {
-        pageRoute = webSettings.customRouteBuilder!(
-          cropperWidget,
-          initializer,
-          doCrop,
-          doRotate,
-          doScale,
-        );
-      } else {
-        pageRoute = MaterialPageRoute(
-          builder: (c) => CropperPage(
+        final Widget cropperDialog;
+        if (webSettings.customDialogBuilder != null) {
+          cropperDialog = webSettings.customDialogBuilder!(
+            cropperWidget,
+            initCropper,
+            session.exportPath,
+            rotate,
+            scale,
+          );
+        } else {
+          cropperDialog = CropperDialog(
             cropper: cropperWidget,
-            initCropper: initializer,
-            crop: doCrop,
-            rotate: doRotate,
-            scale: doScale,
-            cropperContainerWidth: cropperWidth * 1.0,
-            cropperContainerHeight: cropperHeight * 1.0,
+            initCropper: initCropper,
+            crop: session.exportPath,
+            rotate: rotate,
+            scale: scale,
+            cropperContainerWidth: cropperWidth,
+            cropperContainerHeight: cropperHeight,
             translations:
-                webSettings?.translations ?? const WebTranslations.en(),
-            themeData: webSettings?.themeData,
-          ),
+                webSettings.translations ?? const WebTranslations.en(),
+            themeData: webSettings.themeData,
+            onDispose: session.dispose,
+          );
+        }
+        result = await showDialog<String?>(
+          context: context,
+          barrierColor: webSettings.barrierColor,
+          barrierDismissible: webSettings.barrierDismissible,
+          builder: (_) => cropperDialog,
         );
       }
-      final result = await Navigator.of(context).push<String>(pageRoute);
 
-      return result != null ? CroppedFile(result) : null;
-    } else {
-      Widget cropperDialog;
-      if (webSettings.customDialogBuilder != null) {
-        cropperDialog = webSettings.customDialogBuilder!(
-          cropperWidget,
-          initializer,
-          doCrop,
-          doRotate,
-          doScale,
-        );
-      } else {
-        cropperDialog = CropperDialog(
-          cropper: cropperWidget,
-          initCropper: initializer,
-          crop: doCrop,
-          rotate: doRotate,
-          scale: doScale,
-          cropperContainerWidth: cropperWidth * 1.0,
-          cropperContainerHeight: cropperHeight * 1.0,
-          translations: webSettings.translations ?? const WebTranslations.en(),
-          themeData: webSettings.themeData,
-        );
+      if (result == null) {
+        return null;
       }
-      final result = await showDialog<String?>(
-        context: context,
-        barrierColor: webSettings.barrierColor,
-        barrierDismissible: false,
-        builder: (_) => cropperDialog,
-      );
-
-      return result != null ? CroppedFile(result) : null;
+      return session.consume(result);
+    } finally {
+      session.dispose();
     }
   }
 

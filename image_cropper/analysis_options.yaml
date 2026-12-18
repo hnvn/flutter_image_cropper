@@ -3,6 +3,9 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+  errors:
+    # Local path dependencies until 9.1.0 and 8.1.0 are published.
+    invalid_dependency: ignore
 include: package:flutter_lints/flutter.yaml
 
 # Additional information about this file can be found at

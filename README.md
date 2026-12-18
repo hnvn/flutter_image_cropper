@@ -87,7 +87,7 @@ JavaScript image cropper.
 
 * **compressFormat**: the format of result image, png or jpg (default is ImageCompressFormat.jpg).
 
-* **compressQuality**: number between 0 and 100 to control the quality of image compression. Note: this field is ignored on Web.
+* **compressQuality**: number between 0 and 100 to control JPEG quality. PNG output ignores it. On web this is passed to `canvas.toBlob`.
 
 * **uiSettings**: controls UI customization on specific platform (android, ios, web,...)
 
@@ -101,7 +101,7 @@ JavaScript image cropper.
 
 * The result file is saved in `NSTemporaryDirectory` on iOS and application Cache directory on Android, so it can be lost later, you are responsible for storing it somewhere permanent (if needed).
 
-* The implementation on Web is much different compared to the implementation on mobile app. It causes some configuration fields not working (`compressQuality`) on Web.
+* The implementation on Web is much different compared to the implementation on mobile app. `aspectRatioPresets` apply to Android and iOS. On web, set `aspectRatio` on `cropImage` to lock the crop box.
 
 * `WebUiSettings` is required for Web.
 
@@ -186,11 +186,11 @@ JavaScript image cropper.
 
 | Property                   | Description                                                                                                                                                                                                                       | Type             |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `size`                     | Display size of the cropper. Default = `{ width: 500, height: 500 }`                                                                                                                                                              | CropperSize      |
-| `viewMode`                 | Define the view mode of the cropper. Details of available options in [View Mode](#view-mode). Default = `0`                                                                                                                       | WebViewMode      |
+| `size`                     | Preferred display size of the cropper. Default = `{ width: 500, height: 500 }`. The dialog and page shrink this to fit the viewport.                                                                                              | CropperSize      |
+| `viewMode`                 | Define the view mode of the cropper. Details of available options in [View Mode](#view-mode). Default = `1` when unset. Set `WebViewMode.mode_0` for an unrestricted crop box.                                                     | WebViewMode      |
 | `dragMode`                 | Define the dragging mode of the cropper. Details of available options in [Drag Mode](#drag-mode). Default = `crop`                                                                                                                | WebDragMode      |
 | `initialAspectRatio`       | Define the initial aspect ratio of the crop box. By default, it is the same as the aspect ratio of the canvas (image wrapper).  Note: Only available when the aspectRatio option is set to NaN.                                   | num              |
-| `checkCrossOrigin`         | Check if the current image is a cross-origin. Default = `true` image.                                                                                                                                                             | bool             |
+| `checkCrossOrigin`         | Check if the current image is a cross-origin image. Default = `true` for network URLs, and `false` for `blob:` and `data:` URLs.                                                                                                  | bool             |
 | `checkOrientation`         | Check the current image's Exif Orientation information. Note that only a JPEG image may contain Exif Orientation information.  Requires to set both the rotatable and scalable options to true at the same time. Default = `true` | bool             |
 | `modal`                    | Show the black modal above the image and under the crop box. Default = `true`                                                                                                                                                     | bool             |
 | `guides`                   | Show the dashed lines above the crop box. Default = `true`                                                                                                                                                                        | bool             |
@@ -206,7 +206,7 @@ JavaScript image cropper.
 | `wheelZoomRatio`           | Define zoom ratio when zooming the image by mouse wheeling. Default = `0.1`                                                                                                                                                       | num              |
 | `cropBoxMovable`           | Enable to move the crop box by dragging. Default = `true`                                                                                                                                                                         | bool             |
 | `cropBoxResizable`         | Enable to resize the crop box by dragging. Default = `true`                                                                                                                                                                       | bool             |
-| `toggleDragModeOnDblclick` | Enable to toggle drag mode between "crop" and "move" when clicking twice on the cropper. Default = `true`                                                                                                                         | bool             |
+| `toggleDragModeOnDblclick` | Enable to toggle drag mode between "crop" and "move" when clicking twice on the cropper. Default = `false`                                                                                                                        | bool             |
 | `minContainerWidth`        | The minimum width of the container. Default = `200`                                                                                                                                                                               | num              |
 | `minContainerHeight`       | The minimum height of the container. Default = `100`                                                                                                                                                                              | num              |
 | `minCropBoxWidth`          | The minimum width of the crop box. Default = `0`                                                                                                                                                                                  | num              |
@@ -216,6 +216,7 @@ JavaScript image cropper.
 | `customDialogBuilder`      | Builder to customize the cropper `Dialog`                                                                                                                                                                                         | WebDialogBuilder |
 | `customRouteBuilder`       | Builder to customize the cropper `PageRoute`                                                                                                                                                                                      | WebRouteBuilder  |
 | `barrierColor`             | Barrier color for displayed `Dialog`                                                                                                                                                                                              | Color            |
+| `barrierDismissible`       | Whether tapping the dialog barrier closes the cropper. Default = `false`                                                                                                                                                         | bool             |
 | `translations`             | Translations to display                                                                                                                                                                                                           | WebTranslations  |
 | `themeData`                | Control UI customization                                                                                                                                                                                                          | WebThemeData     |
 
@@ -240,7 +241,8 @@ If you set `viewMode` to `0`, the crop box can extend outside the canvas, while 
 
 If using `WebDialogBuilder` and `WebRouteBuilder` to customize cropper dialog and route, the customization codes must to call following functions:
  - `initCropper()` to initialize `Cropper` object.
- - `crop()` to trigger crop feature and then returning the cropped result data to the plugin by using `Navigator.of(context).pop(result)`. 
+ - `crop()` to trigger crop feature and then returning the cropped result data to the plugin by using `Navigator.of(context).pop(result)`.
+ - `scale(value)` zooms relative to the fitted image. `1` keeps that fit and `2` doubles it. 
 
 ````dart
 

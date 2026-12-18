@@ -454,6 +454,8 @@ class IOSUiSettings extends PlatformUiSettings {
       };
 }
 
+/// [scale] zooms relative to the fitted image. `1` keeps the initial fit
+/// and `2` doubles it.
 typedef WebDialogBuilder = Widget Function(
   Widget cropper,
   void Function() initCropper,
@@ -500,7 +502,8 @@ class WebUiSettings extends PlatformUiSettings {
   ///       If the proportions of the canvas and the container are different,
   ///       the container will not be able to fit the whole canvas in one of the dimensions.
   ///
-  /// Default = 0
+  /// Default = 1 when unset. The crop box stays inside the image.
+  /// Set [WebViewMode.mode_0] to restore the unrestricted crop box.
   ///
   /// If you set viewMode to 0, the crop box can extend outside the canvas,
   /// while a value of 1, 2, or 3 will restrict the crop box to the size of the canvas.
@@ -550,7 +553,9 @@ class WebUiSettings extends PlatformUiSettings {
   /// If the value of the image's crossOrigin attribute is "use-credentials",
   /// then the withCredentials attribute will set to true when read the image data by XMLHttpRequest.
   ///
-  /// Default = true
+  /// Default = true for network images. `blob:` and `data:` URLs default to
+  /// false so Cropper.js does not reload them or taint the canvas. Set this
+  /// explicitly to override that choice.
   final bool? checkCrossOrigin;
 
   /// Check the current image's Exif Orientation information.
@@ -636,7 +641,7 @@ class WebUiSettings extends PlatformUiSettings {
 
   /// Enable to toggle drag mode between "crop" and "move" when clicking twice on the cropper.
   ///
-  /// Default = true
+  /// Default = false. Double-click used to zoom the image unexpectedly.
   final bool? toggleDragModeOnDblclick;
 
   /// The minimum width of the container.
@@ -680,6 +685,11 @@ class WebUiSettings extends PlatformUiSettings {
   /// Barrier color for displayed [Dialog]
   final Color? barrierColor;
 
+  /// Whether tapping the dialog barrier closes the cropper.
+  ///
+  /// Default = false.
+  final bool barrierDismissible;
+
   /// Translations to display
   final WebTranslations? translations;
 
@@ -722,6 +732,7 @@ class WebUiSettings extends PlatformUiSettings {
     this.minCropBoxHeight,
     this.translations,
     this.barrierColor,
+    this.barrierDismissible = false,
     this.themeData,
   });
 

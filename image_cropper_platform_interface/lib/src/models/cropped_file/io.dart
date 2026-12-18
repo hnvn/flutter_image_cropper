@@ -12,9 +12,15 @@ import './base.dart';
 
 /// A CroppedFile backed by a dart:io File.
 class CroppedFile extends CroppedFileBase {
-  /// Construct a PickedFile object backed by a dart:io File.
-  CroppedFile(super.path) : _file = File(path);
+  /// Construct a CroppedFile backed by a dart:io [File].
+  ///
+  /// [bytes] is accepted so the constructor matches the web implementation.
+  /// When it is set, [readAsBytes] returns that buffer.
+  CroppedFile(super.path, {Uint8List? bytes})
+      : _bytes = bytes,
+        _file = File(path);
 
+  final Uint8List? _bytes;
   final File _file;
 
   @override
@@ -29,6 +35,10 @@ class CroppedFile extends CroppedFileBase {
 
   @override
   Future<Uint8List> readAsBytes() {
+    final bytes = _bytes;
+    if (bytes != null) {
+      return Future<Uint8List>.value(bytes);
+    }
     return _file.readAsBytes();
   }
 

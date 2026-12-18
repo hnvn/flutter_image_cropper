@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:image_cropper_platform_interface/image_cropper_platform_interface.dart';
@@ -14,6 +16,7 @@ class CropperPage extends StatefulWidget {
   final double cropperContainerHeight;
   final WebTranslations translations;
   final WebThemeData? themeData;
+  final VoidCallback onDispose;
 
   const CropperPage({
     super.key,
@@ -25,6 +28,7 @@ class CropperPage extends StatefulWidget {
     required this.cropperContainerWidth,
     required this.cropperContainerHeight,
     required this.translations,
+    required this.onDispose,
     this.themeData,
   });
 
@@ -39,6 +43,12 @@ class _CropperPageState extends State<CropperPage> {
   void initState() {
     super.initState();
     widget.initCropper();
+  }
+
+  @override
+  void dispose() {
+    widget.onDispose();
+    super.dispose();
   }
 
   @override
@@ -80,12 +90,24 @@ class _CropperPageState extends State<CropperPage> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: Center(
-              child: SizedBox(
-                width: widget.cropperContainerWidth,
-                height: widget.cropperContainerHeight,
-                child: ClipRect(child: widget.cropper),
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = _fit(
+                  widget.cropperContainerWidth,
+                  constraints.maxWidth,
+                );
+                final height = _fit(
+                  widget.cropperContainerHeight,
+                  constraints.maxHeight,
+                );
+                return Center(
+                  child: SizedBox(
+                    width: width,
+                    height: height,
+                    child: ClipRect(child: widget.cropper),
+                  ),
+                );
+              },
             ),
           ),
           Padding(
@@ -119,12 +141,19 @@ class _CropperPageState extends State<CropperPage> {
       if (!mounted) return;
       Navigator.of(context).pop(result);
       return;
-    } catch (e) {
-      debugPrint(e.toString());
+    } catch (e, stack) {
+      debugPrint('$e\n$stack');
     }
     if (!mounted) return;
     setState(() {
       _processing = false;
     });
   }
+}
+
+double _fit(double preferred, double maxConstraint) {
+  if (!maxConstraint.isFinite || maxConstraint <= 0) {
+    return preferred;
+  }
+  return math.min(preferred, math.max(maxConstraint, 0));
 }

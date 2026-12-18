@@ -1,3 +1,9 @@
+## 9.1.0
+
+* Add `WebUiSettings.barrierDismissible`. Defaults to false.
+* Document the web defaults applied when `viewMode`, `toggleDragModeOnDblclick`, and `checkCrossOrigin` are left unset.
+* `CroppedFile` accepts optional `bytes` on every platform. `readAsBytes` returns that buffer when it is set.
+
 ## 9.0.0
 
 * add `freeStyleCropEnabled` to `AndroidUiSettings` (serialised as `android.free_style_crop_enabled`). Pairs with the matching change in `image_cropper`'s Android delegate.

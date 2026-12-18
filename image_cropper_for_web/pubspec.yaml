@@ -1,7 +1,7 @@
 name: image_cropper_for_web
 description: A Flutter plugin for Web supports cropping images
 repository: https://github.com/hnvn/flutter_image_cropper
-version: 8.0.1
+version: 8.1.0
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -13,8 +13,9 @@ dependencies:
   flutter_web_plugins:
     sdk: flutter
 
-  image_cropper_platform_interface: ^9.0.0
-    # path: ../image_cropper_platform_interface
+  # Path until 9.1.0 is published. Switch this back to `^9.1.0` before publishing.
+  image_cropper_platform_interface:
+    path: ../image_cropper_platform_interface
 
   web: ">=0.5.0 <2.0.0"
 
