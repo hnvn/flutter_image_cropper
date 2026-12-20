@@ -102,6 +102,9 @@ class CropSession {
   /// the image. `1` restores that fit.
   void zoomBySlider(num sliderValue) {
     whenReady((cropper) {
+      // Keep the fitted ratio from the first layout. Reading the canvas again
+      // after a zoom would make the slider a multiple of the current zoom, so
+      // dragging it back toward 1 would not zoom out.
       _captureBaseZoom(cropper);
       final base = _baseZoom;
       if (base == null || base <= 0 || sliderValue <= 0) {
@@ -239,6 +242,9 @@ class CropSession {
   }
 
   void _captureBaseZoom(Cropper cropper) {
+    if (_baseZoom != null) {
+      return;
+    }
     // getImageData() omits naturalWidth until Cropper.js finishes layout, and
     // reading that missing field throws. The decoded element already has it.
     final canvasWidth = _optionalNum(() => cropper.getCanvasData().width);
