@@ -381,6 +381,12 @@ class IOSUiSettings extends PlatformUiSettings {
   /// Setting this will override the Default which is a localized string for "Cancel".
   final String? cancelButtonTitle;
 
+  /// Color of the 'Done' button, mapped to TOCropViewController's
+  /// `doneButtonColor`. On iOS 26 and later it tints the prominent glass
+  /// button; on earlier versions it colors the button's title.
+  /// (default is TOCropViewController's yellow)
+  final Color? doneButtonColor;
+
   /// controls the style of crop bounds, it can be rectangle or
   /// circle style (default is [CropStyle.rectangle]).
   final CropStyle cropStyle;
@@ -408,6 +414,7 @@ class IOSUiSettings extends PlatformUiSettings {
     this.title,
     this.doneButtonTitle,
     this.cancelButtonTitle,
+    this.doneButtonColor,
     this.cropStyle = CropStyle.rectangle,
     this.aspectRatioPresets = const [
       CropAspectRatioPreset.original,
@@ -440,6 +447,7 @@ class IOSUiSettings extends PlatformUiSettings {
         'ios.title': title,
         'ios.done_button_title': doneButtonTitle,
         'ios.cancel_button_title': cancelButtonTitle,
+        'ios.done_button_color': int32(doneButtonColor?.toARGB32()),
         'ios.crop_style': cropStyle.name,
         'ios.aspect_ratio_presets': aspectRatioPresets
             .map<Map<String, dynamic>>((item) => {

@@ -1,3 +1,7 @@
+## Unreleased
+
+* iOS: support `IOSUiSettings.doneButtonColor`, mapped to TOCropViewController's `doneButtonColor`.
+
 ## 14.1.0
 
 * iOS: upgrade `TOCropViewController` to v3.3.0

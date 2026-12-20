@@ -96,5 +96,17 @@ void main() {
       expect(map['ios.rotate_button_hidden'], true);
       expect(map['ios.crop_style'], 'circle');
     });
+
+    test('serializes doneButtonColor as a signed 32-bit int', () {
+      final map = IOSUiSettings(
+        doneButtonColor: const Color(0xFF69A1AC),
+      ).toMap();
+
+      expect(map['ios.done_button_color'], 0xFF69A1AC.toSigned(32));
+    });
+
+    test('leaves doneButtonColor null when unset', () {
+      expect(IOSUiSettings().toMap()['ios.done_button_color'], isNull);
+    });
   });
 }

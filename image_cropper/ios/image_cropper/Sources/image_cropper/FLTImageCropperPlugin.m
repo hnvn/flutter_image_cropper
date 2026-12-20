@@ -198,6 +198,7 @@
   NSString *title = options[@"ios.title"];
   NSString *doneButtonTitle = options[@"ios.done_button_title"];
   NSString *cancelButtonTitle = options[@"ios.cancel_button_title"];
+  NSNumber *doneButtonColor = options[@"ios.done_button_color"];
 
   if (minimumAspectRatio && [minimumAspectRatio isKindOfClass:[NSNumber class]]) {
     controller.minimumAspectRatio = minimumAspectRatio.floatValue;
@@ -247,6 +248,14 @@
   }
   if (cancelButtonTitle && [cancelButtonTitle isKindOfClass:[NSString class]]) {
     controller.cancelButtonTitle = cancelButtonTitle;
+  }
+  if (doneButtonColor && [doneButtonColor isKindOfClass:[NSNumber class]]) {
+    // ARGB packed by Color.toARGB32() and sent as a signed 32-bit int.
+    uint32_t argb = doneButtonColor.unsignedIntValue;
+    controller.doneButtonColor = [UIColor colorWithRed:((argb >> 16) & 0xFF) / 255.0
+                                                 green:((argb >> 8) & 0xFF) / 255.0
+                                                  blue:(argb & 0xFF) / 255.0
+                                                 alpha:((argb >> 24) & 0xFF) / 255.0];
   }
 }
 

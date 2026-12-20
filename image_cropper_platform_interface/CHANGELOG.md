@@ -1,3 +1,7 @@
+## Unreleased
+
+* add `doneButtonColor` to `IOSUiSettings` (serialised as `ios.done_button_color`). Pairs with the matching change in `image_cropper`'s iOS plugin.
+
 ## 9.1.0
 
 * Add `WebUiSettings.barrierDismissible`. Defaults to false.
