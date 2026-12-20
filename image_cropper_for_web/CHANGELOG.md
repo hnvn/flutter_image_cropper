@@ -6,7 +6,7 @@
 * Keep the default dialog and page inside the viewport.
 * Default `viewMode` to 1. Set `WebViewMode.mode_0` for an unrestricted crop box.
 * Default `toggleDragModeOnDblclick` to false.
-* The zoom slider calls Cropper.js `zoomTo` relative to the fitted image. `1` is the initial fit.
+* The zoom slider calls Cropper.js `zoomTo` relative to the fitted image. `1` is the initial fit, including when the slider is dragged back down.
 * Skip the cross-origin check for `blob:` and `data:` URLs unless `checkCrossOrigin` is set.
 * Add `WebUiSettings.barrierDismissible` (default false).
 * Throw `ArgumentError` or `StateError` for a missing `WebUiSettings`, a bad `compressQuality`, an unmounted context, or a missing Cropper.js script.
