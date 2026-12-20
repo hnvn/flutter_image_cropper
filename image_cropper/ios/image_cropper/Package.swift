@@ -12,7 +12,7 @@ let package = Package(
     ],
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
-        .package(url: "https://github.com/TimOliver/TOCropViewController.git", from: "3.2.0"),
+        .package(url: "https://github.com/TimOliver/TOCropViewController.git", from: "3.3.0"),
     ],
     targets: [
         .target(
