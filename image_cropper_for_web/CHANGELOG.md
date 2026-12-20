@@ -1,3 +1,7 @@
+## 8.1.1
+
+* Dragging the zoom slider back toward 1 restores the zoom Cropper.js used when it first fit the image.
+
 ## 8.1.0
 
 * Open Cropper.js only after the image has decoded and the crop surface has a stable size, and destroy it when the cropper closes.
@@ -6,7 +10,7 @@
 * Keep the default dialog and page inside the viewport.
 * Default `viewMode` to 1. Set `WebViewMode.mode_0` for an unrestricted crop box.
 * Default `toggleDragModeOnDblclick` to false.
-* The zoom slider calls Cropper.js `zoomTo` relative to the fitted image. `1` is the initial fit, including when the slider is dragged back down.
+* The zoom slider calls Cropper.js `zoomTo` relative to the fitted image. `1` is the initial fit.
 * Skip the cross-origin check for `blob:` and `data:` URLs unless `checkCrossOrigin` is set.
 * Add `WebUiSettings.barrierDismissible` (default false).
 * Throw `ArgumentError` or `StateError` for a missing `WebUiSettings`, a bad `compressQuality`, an unmounted context, or a missing Cropper.js script.
