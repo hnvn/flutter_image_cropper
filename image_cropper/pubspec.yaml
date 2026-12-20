@@ -21,12 +21,11 @@ flutter:
 dependencies:
   flutter:
     sdk: flutter
-  # Paths until 9.1.0 and 8.1.0 are published. Switch back to ^9.1.0 and ^8.1.0
-  # before publishing image_cropper.
-  image_cropper_platform_interface:
-    path: ../image_cropper_platform_interface
-  image_cropper_for_web:
-    path: ../image_cropper_for_web
+  
+  image_cropper_platform_interface: ^9.1.0
+    # path: ../image_cropper_platform_interface
+  image_cropper_for_web: ^8.1.1
+    # path: ../image_cropper_for_web
 
 dev_dependencies:
   flutter_test:

@@ -13,9 +13,8 @@ dependencies:
   flutter_web_plugins:
     sdk: flutter
 
-  # Path until 9.1.0 is published. Switch this back to `^9.1.0` before publishing.
-  image_cropper_platform_interface:
-    path: ../image_cropper_platform_interface
+  image_cropper_platform_interface: ^9.1.0
+    # path: ../image_cropper_platform_interface
 
   web: ">=0.5.0 <2.0.0"
 
