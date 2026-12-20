@@ -1,5 +1,6 @@
 ## 14.1.0
 
+* iOS: upgrade `TOCropViewController` to v3.3.0
 * Web: crop the same image more than once, size the cropper after layout, and keep the dialog on screen.
 * Web: honor `compressQuality` and return the cropped bytes on `CroppedFile`.
 * Web: the slider zooms around the fitted image. `viewMode` defaults to 1, and double-click no longer toggles drag mode unless enabled.
